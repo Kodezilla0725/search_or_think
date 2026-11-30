@@ -6,175 +6,403 @@
 <link rel="icon" href="data:,">
 <title>Search or Think? Demo: when should a small model search?</title>
 <meta name="description" content="Recorded test trajectories of Qwen2.5-0.5B search agents trained with GRPO under four rewards: plain, fixed penalty, SAAS and Soft-SAAS.">
+<meta property="og:title" content="Search or Think? Demo">
+<meta property="og:description" content="Recorded test trajectories of Qwen2.5-0.5B search agents trained with GRPO under four rewards: plain, fixed penalty, SAAS and Soft-SAAS.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0b0c14">
+<script>try { if (localStorage.getItem("sot-theme") === "light") document.documentElement.dataset.theme = "light"; } catch (e) { /* storage blocked: stay dark */ }</script>
+<link rel="preload" href="fonts/ibm-plex-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* Fonts: IBM Plex Sans for reading, Space Mono for headings, numbers and everything the model wrote.
+   Both SIL Open Font License (see fonts/), served from this repository so the page needs no font CDN. */
+@font-face { font-family: "Plex Sans"; font-style: normal; font-weight: 100 700; font-display: swap;
+  src: url(fonts/ibm-plex-sans-latin-wght-normal.woff2) format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Plex Sans"; font-style: normal; font-weight: 100 700; font-display: swap;
+  src: url(fonts/ibm-plex-sans-latin-ext-wght-normal.woff2) format("woff2");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Plex Sans"; font-style: normal; font-weight: 100 700; font-display: swap;
+  src: url(fonts/ibm-plex-sans-greek-wght-normal.woff2) format("woff2");
+  unicode-range: U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF; }
+@font-face { font-family: "Space Mono"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url(fonts/space-mono-latin-400-normal.woff2) format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Space Mono"; font-style: normal; font-weight: 700; font-display: swap;
+  src: url(fonts/space-mono-latin-700-normal.woff2) format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Space Mono"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url(fonts/space-mono-latin-ext-400-normal.woff2) format("woff2");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Space Mono"; font-style: normal; font-weight: 700; font-display: swap;
+  src: url(fonts/space-mono-latin-ext-700-normal.woff2) format("woff2");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+
+/* Tokens follow the Matrix design skill (typeui.sh): one deep surface, hairline borders, 2px corners, mono numerics.
+   Two deliberate departures: body text stays in a sans for long questions and passages, and the interface accent is
+   the ink, not a green, because colour on this page means a policy (Soft-SAAS is the green). */
 :root {
+  color-scheme: dark;
+  --page: #0b0c14; --surface: #11131d; --surface-2: #171a27; --rule: #23273a; --rule-2: #353b54;
+  --ink: #e8eaf0; --ink-2: #b9bfcd; --ink-3: #9299ab; --on-ink: #0b0c14; --focus: #6aa8f5; --link: #7fb3f5;
+  --env: #1a1f30; --env-line: #565f80; --sel: #1b2438; --nav: rgba(11,12,20,.92); --shadow: 0 8px 24px rgba(0,0,0,.55);
+  --plain: #2A78D6; --saas: #EB6834; --soft: #1BAF7A; --fixed: #C28C00; --ref: #8a93a8;
+  --soft-tint: #0f2a20;
+  --good: #74d391; --good-bg: #12301d; --mid: #e6b45e; --mid-bg: #342711; --bad: #f2948a; --bad-bg: #391a19; --bad-line: #6a2d28;
+  --chart-surface: #11131d; --grid: #1e2232; --axis: #3c4360;
+  --r: 2px;
+  --sans: "Plex Sans", "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+  --mono: "Space Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+:root[data-theme="light"] {
   color-scheme: light;
-  --bg: #f6f6f3; --surface: #ffffff; --surface-2: #f1f1ee; --line: #e3e3df; --line-2: #cfcfca;
-  --text: #191919; --text-2: #5c5c58; --text-3: #8a8a85; --accent: #2a5fb8;
-  --plain: #2A78D6; --saas: #EB6834; --soft: #1BAF7A; --fixed: #E6AA00; --ref: #8c8c87;
-  --good: #1f8a3b; --mid: #b7791f; --bad: #c2362f;
-  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+  --page: #f2f4f6; --surface: #ffffff; --surface-2: #f5f7f9; --rule: #dbe1e7; --rule-2: #c3ccd5;
+  --ink: #16202a; --ink-2: #3f4a56; --ink-3: #5f6a76; --on-ink: #ffffff; --focus: #2a78d6; --link: #1f63b8;
+  --env: #e9eef4; --env-line: #aebccb; --sel: #eaf1fb; --nav: rgba(242,244,246,.94); --shadow: 0 6px 20px rgba(22,32,42,.12);
+  --fixed: #E6AA00; --ref: #8a939c;
+  --soft-tint: #ecf8f2;
+  --good: #17662c; --good-bg: #e2f3e7; --mid: #8a5a12; --mid-bg: #fbefd9; --bad: #9b2a22; --bad-bg: #fbe4e1; --bad-line: #efc2bd;
+  --chart-surface: #ffffff; --grid: #e8ecf0; --axis: #b9c2cb;
 }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 var(--sans); }
-a { color: var(--accent); }
-.wrap { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
-header.top { background: var(--surface); border-bottom: 1px solid var(--line); }
-header.top .wrap { padding-top: 28px; padding-bottom: 22px; }
-.eyebrow { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); margin: 0 0 6px; }
-h1 { font-size: 28px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -.01em; }
-h1 small { display: block; font-size: 17px; font-weight: 500; color: var(--text-2); margin-top: 4px; letter-spacing: 0; }
-.byline { color: var(--text-2); margin: 8px 0 0; font-size: 14px; }
-.links { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
-.links a, .btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line-2);
-  border-radius: 8px; background: var(--surface); color: var(--text); text-decoration: none; font-size: 13.5px; cursor: pointer; font-family: inherit; }
-.links a:hover, .btn:hover { border-color: var(--text-3); }
-.btn.primary { background: var(--text); color: #fff; border-color: var(--text); }
-.btn:disabled { opacity: .45; cursor: default; }
-nav.tabs { position: sticky; top: 0; z-index: 5; background: rgba(246,246,243,.92); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
-nav.tabs .wrap { display: flex; gap: 18px; height: 44px; align-items: center; font-size: 14px; }
-nav.tabs a { color: var(--text-2); text-decoration: none; }
-nav.tabs a:hover { color: var(--text); }
-section { padding: 26px 0 10px; }
-h2 { font-size: 20px; margin: 0 0 4px; }
-.lede { color: var(--text-2); margin: 0 0 16px; max-width: 860px; }
-.findings { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 6px 0 4px; }
-.finding { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 13.5px; color: var(--text-2); }
-.finding b { display: block; color: var(--text); font-size: 14.5px; margin-bottom: 3px; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: var(--link); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+code, .m { font-family: var(--mono); font-size: .88em; }
+.wrap { max-width: 1320px; margin: 0 auto; padding: 0 24px; }
+section { padding: 48px 0 8px; scroll-margin-top: 64px; }
+h1, h2, h3 { font-family: var(--mono); font-weight: 700; letter-spacing: -.02em; }
+h2 { font-size: 24px; line-height: 1.25; margin: 0 0 8px; }
+.lede { color: var(--ink-2); margin: 0 0 20px; max-width: 72ch; font-size: 16px; }
+.note { font-size: 14px; color: var(--ink-3); }
+.skip { position: absolute; left: 12px; top: -60px; z-index: 10; background: var(--ink); color: var(--on-ink); padding: 8px 14px; border-radius: var(--r); text-decoration: none; }
+.skip:focus { top: 8px; }
+
+/* buttons: one primary, one secondary, one shape and height; they lift on hover and press on click */
+.btn, .links a { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 6px 14px; border: 1px solid var(--rule-2); border-radius: var(--r);
+  background: transparent; color: var(--ink); text-decoration: none; font: inherit; font-size: 15px; line-height: 1.2; cursor: pointer;
+  transition: transform .15s ease, border-color .15s ease, background-color .15s ease; }
+.btn:hover, .links a:hover { border-color: var(--ink-3); background: var(--surface-2); transform: translateY(-1px); }
+.btn:active, .links a:active { transform: translateY(1px); }
+.btn.primary, .links a.primary { background: var(--ink); color: var(--on-ink); border-color: var(--ink); font-weight: 600; }
+.btn:disabled { opacity: .4; cursor: default; transform: none; }
+
+/* top bar */
+nav.tabs { position: sticky; top: 0; z-index: 6; background: var(--nav); backdrop-filter: blur(8px); border-bottom: 1px solid var(--rule); }
+nav.tabs .wrap { display: flex; gap: 24px; height: 56px; align-items: center; font-size: 15px; }
+nav.tabs .brand { font-family: var(--mono); font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: -.02em; white-space: nowrap; margin-right: 8px; }
+nav.tabs .links-nav { display: flex; gap: 22px; overflow-x: auto; }
+nav.tabs .links-nav a { color: var(--ink-2); text-decoration: none; white-space: nowrap; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .2s ease, color .15s; padding: 2px 0; }
+nav.tabs .links-nav a:hover { color: var(--ink); background-size: 100% 1px; }
+nav.tabs .btn { margin-left: auto; flex: none; gap: 0; }
+
+/* header: title plus the model's output stream */
+header.top { background: var(--surface); border-bottom: 1px solid var(--rule); }
+header.top .wrap { padding-top: 40px; padding-bottom: 36px; }
+.course { margin: 0 0 12px; font-size: 14px; color: var(--ink-2); }
+h1 { font-size: 48px; line-height: 1.05; margin: 0; letter-spacing: -.04em; }
+.sub { font-size: 20px; color: var(--ink-2); margin: 10px 0 0; max-width: 48ch; line-height: 1.35; }
+.byline { margin: 12px 0 0; font-size: 16px; }
+.links { margin-top: 20px; display: flex; gap: 8px; flex-wrap: wrap; }
+
+.stream { margin-top: 36px; }
+.stream-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0; }
+.tok { display: flex; flex-direction: column; justify-content: center; min-height: 76px; padding: 10px 14px; border: 1px solid var(--ink-2); border-radius: var(--r); background: var(--surface); min-width: 0; }
+.tok .tag { font: 700 16px/1.3 var(--mono); white-space: nowrap; }
+.tok .what { font-size: 14px; color: var(--ink-2); margin-top: 4px; }
+.tok.q { border-color: var(--rule-2); background: var(--surface-2); }
+.tok.env { background: var(--env); border-color: var(--env-line); border-style: dashed; }
+.tok.ans { border: 2px solid var(--ink); }
+.join { align-self: flex-start; margin-top: 37px; width: 26px; height: 1px; background: var(--ink-3); position: relative; flex: none; }
+.join::after { content: ""; position: absolute; right: -1px; top: -4px; border: 4.5px solid transparent; border-left: 7px solid var(--ink-3); border-right: 0; }
+.loopgroup { display: flex; flex-direction: column; flex: 1 1 520px; min-width: 0; }
+.loopgroup .stream-row { flex-wrap: nowrap; align-items: stretch; }
+.loopgroup .tok { flex: 1 1 0; }
+.bracket { margin: 8px 10px 0; height: 14px; border: 1px solid var(--ink-3); border-top: 0; position: relative; }
+.bracket::before { content: ""; position: absolute; left: -5px; top: -8px; border: 4.5px solid transparent; border-bottom: 7px solid var(--ink-3); border-top: 0; }
+.bracket-label { align-self: center; margin-top: -10px; background: var(--surface); padding: 0 10px; font-size: 14px; color: var(--ink-2); white-space: nowrap; line-height: 1.4; }
+.loopnote { display: none; margin: 4px 0 0; font-size: 14px; color: var(--ink-2); }
+.stream-key { display: flex; flex-wrap: wrap; gap: 6px 24px; margin-top: 24px; font-size: 14px; color: var(--ink-2); max-width: 100ch; }
+.stream-key .k { display: inline-flex; align-items: center; gap: 8px; }
+.stream-key .sq { width: 16px; height: 12px; border-radius: var(--r); border: 1px solid var(--ink-2); background: var(--surface); }
+.stream-key .sq.env { background: var(--env); border: 1px dashed var(--env-line); }
+/* the one entrance on the page: the episode writes itself out once, left to right */
+.stream [data-i] { animation: write .45s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i) * 120ms + 150ms); }
+@keyframes write { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* rewards */
+table.rw { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r); font-size: 15.5px; }
+table.rw th, table.rw td { padding: 12px 16px; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+table.rw tr:last-child td { border-bottom: 0; }
+table.rw thead th { font-size: 14px; color: var(--ink-2); font-weight: 600; background: var(--surface-2); }
+table.rw td:first-child { white-space: nowrap; font-weight: 650; }
+table.rw .f { font-family: var(--mono); font-size: 14px; white-space: nowrap; }
+table.rw tr.ours td { background: var(--soft-tint); }
+table.rw td.w { color: var(--ink-2); }
+.sw { width: 10px; height: 10px; border-radius: 1px; display: inline-block; flex: none; vertical-align: 0; margin-right: 8px; }
+
+/* demo steps */
+.stepper { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.stepbtn { width: 100%; height: 100%; text-align: left; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: start; padding: 14px 16px;
+  border: 1px solid var(--rule-2); border-radius: var(--r); background: var(--surface); font: inherit; color: var(--ink); cursor: pointer;
+  transition: transform .15s ease, border-color .15s ease; }
+.stepbtn:hover { border-color: var(--ink-3); transform: translateY(-2px); }
+.stepbtn:active { transform: translateY(0); }
+.stepbtn .num { grid-row: span 2; width: 30px; height: 30px; border-radius: var(--r); display: grid; place-items: center; border: 1px solid var(--ink-2); font: 700 15px var(--mono); }
+.stepbtn .t { font-weight: 700; font-size: 16px; line-height: 1.3; }
+.stepbtn .s { font-size: 14px; color: var(--ink-2); line-height: 1.4; }
+.stepbtn[aria-current="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.stepbtn[aria-current="true"] .num { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+.keys { font-size: 14px; color: var(--ink-2); margin: 0 0 16px; }
+.kbd { font: 700 12px var(--mono); border: 1px solid var(--rule-2); border-bottom-width: 2px; border-radius: var(--r); padding: 0 5px; background: var(--surface); color: var(--ink-2); }
 
 /* explorer */
-.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
-.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); }
-.seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; }
-.seg button { border: 0; background: var(--surface); padding: 6px 11px; font: inherit; font-size: 13.5px; cursor: pointer; color: var(--text-2); }
-.seg button + button { border-left: 1px solid var(--line-2); }
-.seg button[aria-pressed="true"] { background: var(--text); color: #fff; }
-input[type=search], select { font: inherit; font-size: 13.5px; padding: 6px 10px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); color: var(--text); }
-input[type=search] { min-width: 220px; flex: 1 1 220px; }
-.showcase { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--text-2); }
-.chip { border: 1px solid var(--line-2); background: var(--surface-2); border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 12.5px; cursor: pointer; color: var(--text); }
-.chip:hover { border-color: var(--text-3); }
-.chip[aria-pressed="true"] { background: var(--text); color: #fff; border-color: var(--text); }
-.layout { display: grid; grid-template-columns: 300px 1fr; min-height: 560px; }
-.qlist { border-right: 1px solid var(--line); overflow: auto; max-height: 78vh; }
-.qlist .count { position: sticky; top: 0; background: var(--surface); font-size: 12px; color: var(--text-3); padding: 8px 12px; border-bottom: 1px solid var(--line); }
-.qitem { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 8px 12px;
-  font: inherit; font-size: 13px; color: var(--text); cursor: pointer; line-height: 1.35; }
+.panel { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r); }
+.controls { display: flex; flex-wrap: wrap; gap: 12px 14px; align-items: flex-end; padding: 14px 16px; border-bottom: 1px solid var(--rule); }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field label, .field .lbl { font-size: 13px; color: var(--ink-2); }
+.field.grow { flex: 1 1 260px; }
+.seg { display: inline-flex; border: 1px solid var(--rule-2); border-radius: var(--r); overflow: hidden; }
+.seg button { border: 0; background: var(--surface); min-height: 38px; padding: 6px 12px; font: inherit; font-size: 14.5px; cursor: pointer; color: var(--ink-2); }
+.seg button + button { border-left: 1px solid var(--rule-2); }
+.seg button:hover { color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
+.seg button:focus-visible, .qitem:focus-visible { outline-offset: -3px; }
+input[type=search], select { font: inherit; font-size: 15px; min-height: 38px; padding: 6px 11px; border: 1px solid var(--rule-2); border-radius: var(--r); background: var(--page); color: var(--ink); }
+input[type=search] { width: 100%; }
+input[type=search]::placeholder { color: var(--ink-3); }
+.showcase { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--rule); font-size: 14px; color: var(--ink-2); }
+.chip { border: 1px solid var(--rule-2); background: var(--surface-2); border-radius: var(--r); padding: 4px 10px; font: inherit; font-size: 13.5px; cursor: pointer; color: var(--ink); transition: transform .15s ease, border-color .15s; }
+.chip:hover { border-color: var(--ink-3); transform: translateY(-1px); }
+.chip:active { transform: translateY(1px); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+.layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); min-height: 560px; }
+.layout.focus { grid-template-columns: minmax(0, 1fr); }
+.layout.focus .qlist { display: none; }
+.qlist { border-right: 1px solid var(--rule); overflow: auto; max-height: 80vh; }
+.qlist .count { position: sticky; top: 0; background: var(--surface); font-size: 13px; color: var(--ink-2); padding: 9px 14px; border-bottom: 1px solid var(--rule); z-index: 1; }
+.qitem { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--rule); padding: 10px 14px;
+  font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; line-height: 1.4; background: var(--surface); }
 .qitem:hover { background: var(--surface-2); }
-.qitem[aria-current="true"] { background: #eaf1fb; box-shadow: inset 3px 0 0 var(--accent); }
-.qitem .n { color: var(--text-3); font-variant-numeric: tabular-nums; margin-right: 4px; }
-.qitem .tags { display: block; margin-top: 3px; font-size: 11.5px; color: var(--text-3); }
-.more { margin: 10px 12px; }
-.qview { padding: 16px 18px 22px; min-width: 0; }
-.qhead .meta { font-size: 12.5px; color: var(--text-3); display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-.qtext { font-size: 19px; line-height: 1.35; margin: 6px 0 8px; font-weight: 600; }
-.facts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-.fact { border: 1px solid var(--line); background: var(--surface-2); border-radius: 8px; padding: 5px 10px; font-size: 13px; }
-.fact .k { color: var(--text-3); margin-right: 4px; }
-.why { border-left: 3px solid var(--accent); background: #f2f6fd; padding: 7px 12px; border-radius: 0 8px 8px 0; font-size: 13.5px; margin: 6px 0 12px; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 12px; }
+.qitem[aria-current="true"] { background: var(--sel); box-shadow: inset 3px 0 0 var(--ink); }
+.qitem .n { color: var(--ink-2); font: 12.5px var(--mono); margin-right: 6px; }
+.qitem .tags { display: block; margin-top: 3px; font-size: 12.5px; color: var(--ink-2); }
+.more { margin: 10px 14px; }
+.qview { padding: 22px 22px 28px; min-width: 0; scroll-margin-top: 64px; }
+.qmeta { font-size: 13.5px; color: var(--ink-2); }
+.qtext { font-size: 24px; line-height: 1.3; margin: 6px 0 12px; font-weight: 700; letter-spacing: -.01em; max-width: 62ch; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.fact { border: 1px solid var(--rule); background: var(--surface-2); border-radius: var(--r); padding: 5px 11px; font-size: 14.5px; }
+.fact .k { color: var(--ink-2); margin-right: 5px; }
+.callout { border-left: 3px solid var(--ink); background: var(--surface-2); padding: 12px 16px; border-radius: 0 var(--r) var(--r) 0; font-size: 16px; margin: 4px 0 14px; max-width: 110ch; }
+.callout b.h { display: block; font-size: 17px; margin-bottom: 2px; }
+.callout p { margin: 0; color: var(--ink-2); }
+.callout.why { border-left-color: var(--plain); }
+.callout.head { padding: 9px 16px; }
+.callout.head b.h { margin: 0; }
+.callout.after { margin-top: 16px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 14px; }
+label.check { font-size: 14.5px; color: var(--ink-2); display: inline-flex; gap: 8px; align-items: center; cursor: pointer; min-height: 38px; }
+.pick { position: relative; }
+.pick summary { list-style: none; }
+.pick summary::-webkit-details-marker { display: none; }
+.pick summary::after { content: "▾"; font-size: 12px; color: var(--ink-2); }
+.pick[open] .toggles { position: absolute; z-index: 4; top: calc(100% + 6px); left: 0; width: max-content; max-width: min(560px, 80vw);
+  background: var(--surface); border: 1px solid var(--rule-2); border-radius: var(--r); padding: 10px; box-shadow: var(--shadow); }
 .toggles { display: flex; flex-wrap: wrap; gap: 6px; }
-.toggle { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line-2); border-radius: 999px; padding: 3px 10px 3px 8px; font-size: 12.5px; cursor: pointer; user-select: none; background: var(--surface); }
-.toggle input { margin: 0; }
-.sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none; }
-label.check { font-size: 13px; color: var(--text-2); display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 12px; }
-.card { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; display: flex; flex-direction: column; }
-.card .ch { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--line); border-top: 4px solid var(--c); }
-.card .ch b { font-size: 14px; }
-.card .ch .stat { margin-left: auto; font-size: 12px; color: var(--text-2); white-space: nowrap; }
-.card .desc { font-size: 12px; color: var(--text-3); padding: 6px 12px 0; }
-.steps { list-style: none; margin: 0; padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
-.step { transition: opacity .35s ease, transform .35s ease; }
-.step.pending { opacity: 0; transform: translateY(4px); }
-.step .k { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); display: block; }
-.query { font-family: var(--mono); font-size: 12.5px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 4px 7px; display: block; word-break: break-word; }
-.badge { display: inline-block; font-size: 10.5px; font-weight: 600; letter-spacing: .03em; padding: 1px 6px; border-radius: 4px; margin-left: 4px; vertical-align: 1px; text-transform: uppercase; }
-.badge.repeat { background: #fbe3e1; color: #8f241d; }
-.badge.hit { background: #e1f3e6; color: #17662c; }
-.docs { list-style: none; margin: 4px 0 0; padding: 0; font-size: 12.5px; }
-.docs li { margin: 2px 0; }
-.docs summary { cursor: pointer; color: var(--text-2); }
-.docs summary:hover { color: var(--text); }
-.docs p { margin: 4px 0 6px 14px; color: var(--text-2); font-size: 12.5px; }
-.answer { border-top: 1px dashed var(--line-2); padding-top: 8px; }
-.answer .a { font-size: 15px; font-weight: 600; word-break: break-word; }
-.verdict { font-size: 12.5px; margin-top: 2px; color: var(--text-2); }
-.verdict .ic { font-weight: 700; margin-right: 3px; }
-.ic.good { color: var(--good); } .ic.mid { color: var(--mid); } .ic.bad { color: var(--bad); }
-.note { font-size: 12px; color: var(--text-3); }
-pre.raw { white-space: pre-wrap; word-break: break-word; font: 11.5px/1.45 var(--mono); background: var(--surface-2); border-top: 1px solid var(--line); margin: 0; padding: 10px 12px; max-height: 260px; overflow: auto; color: var(--text-2); }
-pre.raw .tg { color: var(--accent); font-weight: 600; }
-.loading { padding: 40px; color: var(--text-3); text-align: center; }
-.kbd { font: 11px var(--mono); border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--surface); }
+.toggle { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--rule-2); border-radius: var(--r); padding: 4px 10px 4px 8px; font-size: 13.5px; cursor: pointer; user-select: none; background: var(--surface); }
+.toggle input { margin: 0 6px 0 0; }
+.toggle .sw { margin-right: 6px; }
+
+/* policy cards with the trajectory as a timeline */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 14px; align-items: start; }
+.card { border: 1px solid var(--rule-2); border-radius: var(--r); background: var(--surface); overflow: hidden; }
+.card .ch { display: flex; align-items: center; gap: 8px; padding: 12px 14px 4px; border-top: 3px solid var(--c); }
+.card .ch b { font-size: 16px; }
+.card .cs { padding: 0 14px; font: 13px var(--mono); color: var(--ink-2); }
+.card .desc { font-size: 13.5px; color: var(--ink-2); padding: 4px 14px 0; line-height: 1.45; }
+.card.ours { border-color: var(--soft); box-shadow: inset 0 0 0 1px var(--soft); }
+.card.ours .ch, .card.ours .cs, .card.ours .desc { background: var(--soft-tint); }
+.card.ours .cs { padding-bottom: 8px; }
+.layout:not(.focus) .card.ours .cs { padding-bottom: 0; }
+.layout:not(.focus) .card.ours .desc { padding-bottom: 8px; }
+.layout.focus .card .desc { display: none; }
+.pill { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: var(--r); white-space: nowrap; }
+.pill.good { background: var(--good-bg); color: var(--good); }
+.pill.mid { background: var(--mid-bg); color: var(--mid); }
+.pill.bad { background: var(--bad-bg); color: var(--bad); }
+.rv { margin-left: auto; transition: opacity .35s ease; }
+.rv.pending { opacity: 0; }
+.steps { list-style: none; margin: 0; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 12px; }
+.step { position: relative; padding-left: 24px; transition: opacity .35s ease, transform .35s ease; }
+.step::before { content: ""; position: absolute; left: 3px; top: 5px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--c); background: var(--surface); box-sizing: border-box; }
+.step:not(:last-child)::after { content: ""; position: absolute; left: 8px; top: 18px; bottom: -11px; width: 1px; background: var(--rule-2); }
+.step.answer::before { background: var(--c); }
+.step.pending { opacity: 0; transform: translateY(5px); }
+.step .k { font-size: 13px; color: var(--ink-2); display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+.query { font-family: var(--mono); font-size: 13.5px; line-height: 1.45; background: var(--page); border: 1px solid var(--rule); border-radius: var(--r); padding: 6px 8px; display: block; word-break: break-word; }
+.query.rep { background: var(--bad-bg); border-color: var(--bad-line); }
+.badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 0 6px; border-radius: var(--r); }
+.badge.repeat { background: var(--bad-bg); color: var(--bad); }
+.badge.hit { background: var(--good-bg); color: var(--good); margin-left: 6px; }
+.docs { list-style: none; margin: 6px 0 0; padding: 0; font-size: 14px; }
+.docs li { margin: 3px 0; }
+.docs summary { cursor: pointer; color: var(--ink-2); }
+.docs summary:hover { color: var(--ink); }
+.docs p { margin: 4px 0 8px 16px; color: var(--ink-2); font-size: 14px; }
+.answer .a { font-size: 18px; font-weight: 700; word-break: break-word; line-height: 1.3; }
+pre.raw { white-space: pre-wrap; word-break: break-word; font: 12.5px/1.55 var(--mono); background: var(--page); border-top: 1px solid var(--rule); margin: 0; padding: 10px 14px; max-height: 300px; overflow: auto; color: var(--ink-2); }
+pre.raw .tg { color: var(--link); font-weight: 700; }
+.loading { padding: 40px; color: var(--ink-2); text-align: center; }
+
+/* bars in the step 3 note */
+.bars { margin: 12px 0 2px; display: grid; grid-template-columns: max-content minmax(120px, 1fr) max-content; gap: 6px 12px; align-items: center; font-size: 15px; max-width: 820px; }
+.bars .lbl { display: inline-flex; align-items: center; color: var(--ink); white-space: nowrap; }
+.bars .track { height: 14px; background: var(--page); border-radius: var(--r); position: relative; overflow: hidden; border: 1px solid var(--rule); }
+.bars .bar { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 var(--r) var(--r) 0; }
+.bars .val { font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; }
+.bars .val b { color: var(--ink); font-family: var(--mono); }
+.bars-head { font-size: 14px; color: var(--ink-2); }
 
 /* results */
-.viz-root { --surface-1: #ffffff; --grid: #ececea; --axis: #bdbdb8; }
-.chartbox { padding: 14px 16px 6px; }
+.viz-root { --surface-1: var(--chart-surface); }
+.chartbox { padding: 18px 18px 6px; }
 .chart-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-.chart-title { font-weight: 600; font-size: 15px; }
-.chart-sub { font-size: 12.5px; color: var(--text-2); }
-.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--text-2); margin: 6px 0 2px; }
+.chart-title { font: 700 16px var(--mono); letter-spacing: -.02em; }
+.chart-sub { font-size: 14px; color: var(--ink-2); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; color: var(--ink-2); margin: 8px 0 2px; }
 .legend span { display: inline-flex; align-items: center; gap: 5px; }
 svg.frontier { width: 100%; height: auto; display: block; }
 svg text { font-family: var(--sans); }
-.tip { position: fixed; pointer-events: none; background: #191919; color: #fff; font-size: 12.5px; padding: 7px 9px; border-radius: 6px; line-height: 1.4; z-index: 20; display: none; max-width: 260px; }
-table.res { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
-table.res th, table.res td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
-table.res th:first-child, table.res td:first-child { text-align: left; }
-table.res thead th { font-weight: 600; color: var(--text-2); font-size: 12px; }
+.tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--on-ink); font-size: 14px; padding: 8px 10px; border-radius: var(--r); line-height: 1.4; z-index: 20; display: none; max-width: 280px; }
+table.res { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+table.res th, table.res td { padding: 8px 10px; border-bottom: 1px solid var(--rule); text-align: right; white-space: nowrap; }
+table.res td { font-family: var(--mono); font-size: 13.5px; }
+table.res th:first-child, table.res td:first-child { text-align: left; font-family: var(--sans); font-size: 14px; }
+table.res thead th { font-weight: 600; color: var(--ink-2); font-size: 13.5px; }
 table.res tbody tr:hover { background: var(--surface-2); }
-.tablewrap { overflow-x: auto; padding: 4px 16px 14px; }
-.method { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
-.method .panel { padding: 14px 16px; font-size: 14px; color: var(--text-2); }
-.method h3 { margin: 0 0 6px; font-size: 15px; color: var(--text); }
-.formula { font-family: var(--mono); font-size: 12.5px; background: var(--surface-2); border-radius: 6px; padding: 6px 8px; color: var(--text); margin: 6px 0; display: block; }
-footer { color: var(--text-3); font-size: 12.5px; padding: 26px 0 40px; }
-@media (max-width: 860px) {
-  .layout { grid-template-columns: 1fr; }
-  .qlist { max-height: 260px; border-right: 0; border-bottom: 1px solid var(--line); }
-  h1 { font-size: 23px; }
+table.res tr.ours td { background: var(--soft-tint); }
+.tablewrap { overflow-x: auto; padding: 4px 18px 8px; }
+.tnote { padding: 0 18px 16px; margin: 0; }
+
+/* findings and method */
+.findings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; }
+.finding { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r); padding: 16px; font-size: 15px; color: var(--ink-2); }
+.finding b { display: block; color: var(--ink); font-size: 16px; margin-bottom: 6px; line-height: 1.3; }
+.finding.neg { border-left: 3px solid var(--ink); }
+.method { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 12px; }
+.method .panel { padding: 16px 18px; font-size: 15px; color: var(--ink-2); }
+.method h3 { margin: 0 0 8px; font-size: 16px; color: var(--ink); }
+footer { color: var(--ink-2); font-size: 14px; padding: 36px 0 52px; }
+
+@media (max-width: 1000px) {
+  .stepper { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .loopgroup { flex-basis: 100%; margin: 8px 0; }
+  .stream-row > .join { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .step { transition: none; } }
+@media (max-width: 760px) {
+  h1 { font-size: 34px; }
+  .sub { font-size: 18px; }
+  nav.tabs .brand, nav.tabs .wide { display: none; }
+  nav.tabs .wrap { gap: 14px; }
+  nav.tabs .links-nav { gap: 4px; }
+  nav.tabs .links-nav a, .chip, .btn, .links a, .toggle, label.check, .seg button, input[type=search], select { min-height: 44px; display: inline-flex; align-items: center; }
+  nav.tabs .links-nav a { padding: 0 6px; }
+  .docs summary { padding: 11px 0; }
+  .layout { grid-template-columns: 1fr; }
+  .qlist { max-height: 260px; border-right: 0; border-bottom: 1px solid var(--rule); }
+  .qtext { font-size: 21px; }
+  .loopgroup .stream-row { flex-direction: column; gap: 8px; }
+  .loopgroup .join { display: none; }
+  .bracket, .bracket-label { display: none; }
+  .loopnote { display: block; }
+  .tok, .loopgroup .tok { min-height: 0; flex: none; }
+  .tok .tag { white-space: normal; }
+  .stream-row { gap: 8px; }
+  .stepper { grid-template-columns: 1fr; }
+  table.rw, table.rw tbody, table.rw tr, table.rw td { display: block; width: 100%; }
+  table.rw thead { display: none; }
+  table.rw td { border-bottom: 0; padding: 4px 14px; }
+  table.rw td:first-child { padding-top: 12px; white-space: normal; }
+  table.rw td:last-child { padding-bottom: 12px; border-bottom: 1px solid var(--rule); }
+  table.rw .f { white-space: normal; overflow-wrap: anywhere; }
+  .wrap { padding: 0 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .step, .rv, .btn, .chip, .stepbtn, .links a { transition: none; }
+  .stream [data-i] { animation: none; }
+}
 </style>
 </head>
 <body>
-<header class="top"><div class="wrap">
-  <p class="eyebrow">MSAI 635 Reinforcement Learning · Final project demo</p>
-  <h1>Search or Think?<small>Soft knowledge boundaries for cost aware retrieval in small language models</small></h1>
+<a class="skip" href="#demo">Skip to the demo</a>
+<nav class="tabs" aria-label="Sections"><div class="wrap">
+  <a class="brand" href="#top">Search or Think?</a>
+  <div class="links-nav"><a href="#rewards">Rewards</a><a href="#demo">Demo</a><a href="#results">Results</a><a href="#findings">Findings</a><a href="#method">Method</a></div>
+  <button class="btn" id="theme" type="button">Light<span class="wide"> theme</span></button>
+</div></nav>
+<header class="top" id="top"><div class="wrap">
+  <p class="course">MSAI 635 Reinforcement Learning, final project</p>
+  <h1>Search or Think?</h1>
+  <p class="sub">Soft knowledge boundaries for cost aware retrieval in small language models</p>
   <p class="byline">Dhairya Parikh and Kshitij Sahu</p>
   <div class="links">
+    <a class="primary" href="#demo">Start the demo</a>
     <a href="https://github.com/Kodezilla0725/search_or_think">Code and notebooks</a>
-    <a href="#explore">Explore the test questions</a>
-    <a href="#results">Results</a>
+  </div>
+
+  <div class="stream" aria-label="What the model writes in one episode">
+    <div class="stream-row">
+      <div class="tok q" data-i style="--i:0"><span class="tag">Question</span><span class="what">from one of five test sets</span></div>
+      <span class="join" data-i style="--i:1" aria-hidden="true"></span>
+      <div class="loopgroup">
+        <div class="stream-row">
+          <div class="tok" data-i style="--i:2"><span class="tag">&lt;think&gt;</span><span class="what">reasons about what it needs</span></div>
+          <span class="join" data-i style="--i:3" aria-hidden="true"></span>
+          <div class="tok" data-i style="--i:4"><span class="tag">&lt;search&gt; query</span><span class="what">decides to search, writes a query</span></div>
+          <span class="join" data-i style="--i:5" aria-hidden="true"></span>
+          <div class="tok env" data-i style="--i:6"><span class="tag">&lt;info&gt; 3 passages</span><span class="what">BM25 top 3 of 21M Wikipedia passages</span></div>
+        </div>
+        <div class="bracket" data-i style="--i:7" aria-hidden="true"></div>
+        <div class="bracket-label" data-i style="--i:7">back to thinking, at most 4 searches</div>
+        <p class="loopnote">Think, search and info repeat, at most 4 searches.</p>
+      </div>
+      <span class="join" data-i style="--i:8" aria-hidden="true"></span>
+      <div class="tok ans" data-i style="--i:9"><span class="tag">&lt;answer&gt;</span><span class="what">ends the episode, scored by F1</span></div>
+    </div>
+    <div class="stream-key">
+      <span class="k"><span class="sq"></span>Written by the model (Qwen2.5-0.5B-Instruct)</span>
+      <span class="k"><span class="sq env"></span>Written by the environment, masked from the loss</span>
+      <span>Every policy on this page runs this same loop with the same retriever. Only the training reward differs.</span>
+    </div>
   </div>
 </div></header>
-<nav class="tabs"><div class="wrap"><a href="#about">About</a><a href="#explore">Explorer</a><a href="#results">Results</a><a href="#method">Method</a></div></nav>
-
 <main class="wrap">
-<section id="about">
-  <h2>When should a 0.5B model search instead of answering from memory?</h2>
-  <p class="lede">We trained Qwen2.5-0.5B-Instruct with multi turn GRPO to answer questions with a BM25 search over Wikipedia, and compared four rewards from one shared starting policy. Every trajectory on this page is a recorded greedy run from our evaluation, on the real test questions. Nothing is generated in your browser.</p>
-  <div class="findings">
-    <div class="finding"><b>Soft-SAAS does not beat SAAS</b>Weighting the penalty by p(q) changed nothing measurable. The success criterion we set in the proposal fails on all three multi hop sets.</div>
-    <div class="finding"><b>Boundary penalties remove redundant searches</b>SAAS and Soft-SAAS cut 1.5 to 1.8 searches per question against plain GRPO, with no loss of accuracy.</div>
-    <div class="finding"><b>A fixed penalty kills search</b>At every λ we tried, search went to zero. GRPO's group normalisation cancels λ whenever all eight answers in a group are wrong.</div>
-    <div class="finding"><b>No policy learned <i>when</i> to search</b>Trained policies search as often on questions they can answer closed book as on the rest.</div>
-    <div class="finding"><b>One search is the frontier</b>No trained agent significantly beats a single search with the question as the query on four of the five test sets.</div>
-  </div>
-  <p class="note">This page shows seed 0 of each reward. The report has all seeds and the paired bootstrap statistics behind these statements.</p>
+<section id="rewards">
+  <h2>Four rewards, one starting policy</h2>
+  <p class="lede">All four runs continue for 100 steps from the same start policy (200 steps of plain GRPO with forced exploration), with the same data and settings.</p>
+  <table class="rw">
+    <thead><tr><th>Reward</th><th>Return for one episode</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><span class="sw" style="background:var(--plain)"></span>Plain GRPO</td><td class="f">F1</td><td class="w">Only the answer counts, so searching is free.</td></tr>
+      <tr><td><span class="sw" style="background:var(--fixed)"></span>Fixed penalty</td><td class="f">F1 − λ·N</td><td class="w">Every search costs λ, on every rollout, right or wrong.</td></tr>
+      <tr><td><span class="sw" style="background:var(--saas)"></span>SAAS</td><td class="f">F1 − α·pen(N)</td><td class="w">Only when the answer is fully right. Hard labels: on a known question (p(q) ≥ 0.5) every search is charged; on a question that needs search, only searches beyond N<sub>min</sub>; otherwise none.</td></tr>
+      <tr class="ours"><td><span class="sw" style="background:var(--soft)"></span>Soft-SAAS (ours)</td><td class="f">F1 − α·[p·N + (1−p)·max(0, N − N<sub>min</sub>)]</td><td class="w">Only when the answer is fully right. The charge is weighted by p = p(q), the start policy's closed book accuracy, so no question is left without a signal.</td></tr>
+    </tbody>
+  </table>
+  <p class="note" style="margin-top:8px">N is the number of searches, α = 0.05 as in SAAS. N<sub>min</sub> is the fewest distinct queries among correct rollouts, counting 8 extra rollouts with a one search budget, and 4 when no rollout is correct. p(q) is the share of 8 closed book samples that cover a gold answer.</p>
 </section>
 
-<section id="explore">
-  <h2>Explore the test questions</h2>
-  <p class="lede">Pick a question to see what each policy searched for, what BM25 returned, and what it answered. Press <span class="kbd">Replay</span> to watch the policies step through it side by side. <span class="kbd">←</span> <span class="kbd">→</span> move between questions.</p>
-  <div class="panel">
+<section id="demo">
+  <h2>Demo</h2>
+  <p class="lede">Three recorded test questions, then the whole test set. Every trajectory is a greedy run from our evaluation; nothing is generated in the browser.</p>
+  <ol class="stepper" id="stepper"></ol>
+  <p class="keys">Keys: <span class="kbd">1</span> to <span class="kbd">4</span> jump to a step, <span class="kbd">R</span> replays, <span class="kbd">F</span> shows or hides the question list, <span class="kbd">←</span> <span class="kbd">→</span> move between questions.</p>
+  <div class="panel" id="explore">
     <div class="controls">
-      <div class="seg" id="setTabs" role="group" aria-label="Test set"></div>
-      <input type="search" id="search" placeholder="Search questions or gold answers" aria-label="Search questions">
-      <select id="filter" aria-label="Filter questions">
+      <div class="field"><span class="lbl" id="setLbl">Test set</span><div class="seg" id="setTabs" role="group" aria-labelledby="setLbl"></div></div>
+      <div class="field grow"><label for="search">Find a test question</label><input type="search" id="search" placeholder="Type part of a question or answer"></div>
+      <div class="field"><label for="filter">Show</label>
+      <select id="filter">
         <option value="all">All questions</option>
         <option value="known">Known closed book (p(q) ≥ 0.5)</option>
         <option value="repeats">Plain GRPO repeats a query</option>
@@ -182,11 +410,11 @@ footer { color: var(--text-3); font-size: 12.5px; padding: 26px 0 40px; }
         <option value="saaswin">SAAS right, plain GRPO wrong</option>
         <option value="ragwin">One search right, every trained policy wrong</option>
         <option value="allwrong">Every trained policy wrong</option>
-      </select>
+      </select></div>
       <button class="btn" id="random">Random question</button>
     </div>
-    <div class="showcase" id="showcase"><span>Try these:</span></div>
-    <div class="layout">
+    <div class="showcase" id="showcase"><span>More examples:</span></div>
+    <div class="layout" id="layout">
       <div class="qlist" id="qlist"><div class="loading">Loading…</div></div>
       <div class="qview" id="qview"><div class="loading">Loading…</div></div>
     </div>
@@ -195,7 +423,7 @@ footer { color: var(--text-3); font-size: 12.5px; padding: 26px 0 40px; }
 
 <section id="results">
   <h2>Accuracy against search cost</h2>
-  <p class="lede">One point per policy on the chosen test set: average searches per question against answer F1. The table below lists every set.</p>
+  <p class="lede">One point per policy: average searches per question against answer F1 on the chosen test set. Read it from the ring: the start policy given one search, with the question as the query, is as accurate as any trained agent.</p>
   <div class="panel viz-root">
     <div class="chartbox">
       <div class="chart-head">
@@ -206,23 +434,30 @@ footer { color: var(--text-3); font-size: 12.5px; padding: 26px 0 40px; }
       <svg class="frontier" id="frontier" viewBox="0 0 760 380" role="img" aria-label="Scatter plot of F1 against searches per question"></svg>
     </div>
     <div class="tablewrap"><table class="res" id="resTable"></table></div>
+    <p class="note tnote">* out of domain. F1 in %. Searches: average per question.</p>
     <div class="tablewrap"><div class="chart-title" style="margin:6px 0 4px">Does the policy search less on questions it already knows?</div>
-      <div class="chart-sub" style="margin-bottom:6px">Share of questions with at least one search: on questions the start policy answers closed book (p(q) ≥ 0.5) / on all other questions. A policy that knows when to search has the first number well below the second.</div>
+      <div class="chart-sub" style="margin-bottom:6px">Share of questions with at least one search: on questions the start policy answers closed book (p(q) ≥ 0.5), then on all other questions. A policy that knows when to search has the first number well below the second.</div>
       <table class="res" id="qorTable"></table></div>
   </div>
+</section>
+
+<section id="findings">
+  <h2>What we found</h2>
+  <div class="findings">
+    <div class="finding neg"><b>Soft-SAAS does not beat SAAS</b>Weighting the penalty by p(q) changed nothing measurable. The success criterion we set in the proposal fails on all three multi hop sets.</div>
+    <div class="finding"><b>Boundary penalties remove redundant searches</b>SAAS and Soft-SAAS cut 1.5 to 1.8 searches per question against plain GRPO, with no loss of accuracy.</div>
+    <div class="finding"><b>A fixed penalty kills search</b>At every λ we tried, search went to zero. GRPO's group normalisation cancels λ whenever all eight answers in a group are wrong.</div>
+    <div class="finding"><b>No policy learned <i>when</i> to search</b>Trained policies search as often on questions they can answer closed book as on the rest.</div>
+    <div class="finding"><b>One search is the frontier</b>No trained agent significantly beats a single search with the question as the query on four of the five test sets.</div>
+  </div>
+  <p class="note">This page shows seed 0 of each reward. The report has all seeds and the paired bootstrap statistics behind these statements.</p>
 </section>
 
 <section id="method">
   <h2>Method in brief</h2>
   <div class="method">
-    <div class="panel"><h3>Environment</h3>The policy writes <code>&lt;think&gt;</code>, <code>&lt;search&gt;</code> and <code>&lt;answer&gt;</code> blocks. Each query returns the top 3 BM25 passages from 21M Wikipedia passages (DPR split), at most 4 searches per question. Retrieved text is masked from the loss.</div>
+    <div class="panel"><h3>Environment</h3>The policy writes <code>&lt;think&gt;</code>, <code>&lt;search&gt;</code> and <code>&lt;answer&gt;</code> blocks. Each query returns the top 3 BM25 passages from 21M Wikipedia passages (DPR split), at most 4 searches per question. Only the environment writes <code>&lt;info&gt;</code>; retrieved text is masked from the loss.</div>
     <div class="panel"><h3>Training</h3>TRL's GRPOTrainer with our own multi turn rollout and colocated vLLM, 8 questions × 8 rollouts per step. A 200 step start policy (plain GRPO with forced exploration), then 100 steps per reward, all branched from the same checkpoint.</div>
-    <div class="panel"><h3>Rewards</h3>
-      <span class="formula">plain:  F1</span>
-      <span class="formula">fixed:  F1 − λ·N   (every rollout)</span>
-      <span class="formula">SAAS:   F1 − α·pen(N), only if F1 = 1</span>
-      <span class="formula">soft:   F1 − α·[ p·N + (1−p)·max(0, N − N_min) ]</span>
-      N is the number of searches, p = p(q) the start policy's closed book accuracy, α = 0.05.</div>
     <div class="panel"><h3>Evaluation</h3>HotpotQA (1,000) and NQ (500) in domain; 2WikiMultihopQA (1,000), MuSiQue (500) and PopQA (500) out of domain. F1 against the gold answers; p(q) from 8 closed book samples, with a question counted as known when p(q) ≥ 0.5.</div>
   </div>
 </section>
@@ -235,16 +470,17 @@ footer { color: var(--text-3); font-size: 12.5px; padding: 26px 0 40px; }
 const COLORS = { plain: "var(--plain)", fixed: "var(--fixed)", saas: "var(--saas)", soft: "var(--soft)",
                  base_agent: "var(--ref)", start_agent: "var(--ref)", start_rag: "var(--ref)", closed: "var(--ref)" };
 const TRAINED = ["plain", "fixed", "saas", "soft"];
+const DEFAULT_SHOWN = ["start_rag", "plain", "saas", "soft"];
 const KIND_LABEL = { repeats: "Repeated query", known: "Known closed book", fixed: "Fixed never searches",
                      comparison: "Comparison question", rag: "One search wins" };
 const STOP_LABEL = { no_tag: "Stopped without an answer tag", fake_info: "Wrote its own search results, episode ended",
                      search_limit: "Hit the search limit", max_turns: "Ran out of turns", too_long: "Ran out of context" };
-const S = { meta: null, data: {}, set: null, idx: 0, list: [], shown: new Set(TRAINED), raw: false, chartSet: "hotpotqa",
-            listLimit: 300, timers: [] };
+const S = { meta: null, data: {}, set: null, idx: 0, list: [], shown: new Set(DEFAULT_SHOWN), raw: false, chartSet: "hotpotqa",
+            listLimit: 300, timers: [], focus: false, demo: null };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-// Same normalisation as sot/scoring.py (lowercase, no punctuation, no articles), for the "contains the answer" marks.
+// Same normalisation as sot/scoring.py (lowercase, no punctuation, no articles), for the "has answer" marks.
 const PUNCT = new Set("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~");
 function norm(s) {
   s = String(s || "").normalize("NFKC").toLowerCase();
@@ -254,7 +490,15 @@ function norm(s) {
 const hasAnswer = (text, golds) => { const t = ` ${norm(text)} `; return golds.some((g) => norm(g) && t.includes(` ${norm(g)} `)); };
 const normQ = (q) => String(q || "").toLowerCase().split(/\s+/).filter(Boolean).join(" ");
 function repeatFlags(queries) { const seen = new Set(); return queries.map((q) => { const k = normQ(q); const r = !!k && seen.has(k); seen.add(k); return r; }); }
-const pol = (k) => S.meta.policies.find((p) => p.key === k) || { key: k, label: "Closed book (start policy)", desc: "" };
+const distinct = (r) => new Set(r.s.map((s) => normQ(s[0]))).size;
+const CLOSED = { key: "closed", label: "Closed book (start policy)", desc: "The start policy answering without the search tool" };
+const pol = (k) => (S.meta.policies.find((p) => p.key === k) || CLOSED);
+const pct = (v) => `${Math.round(100 * v)}%`;
+const times = (n) => (n === 0 ? "did not search" : n === 1 ? "searched once" : n === 2 ? "searched twice" : `searched ${n} times`);
+const known = (q) => q.p !== null && q.p >= S.meta.known_threshold;
+// The closed book answer of the start policy, shaped like a run so it can be drawn as a card.
+const closedRun = (q) => (q.cb === null ? null : { a: q.cb, f1: q.cb_f1, n: 0, s: [], stop: "answer", t: "" });
+const runOf = (d, k, i) => (k === "closed" ? closedRun(d.questions[i]) : d.runs[k][i]);
 
 async function getJSON(url) { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); }
 async function loadSet(ds) {
@@ -266,12 +510,85 @@ async function loadSet(ds) {
   return S.data[ds];
 }
 
+/* ---------- the demo: three recorded HotpotQA questions, then the results ----------
+   The questions are fixed; every number in the notes is read from the data at run time. */
+const DEMO = [
+  { set: "hotpotqa", id: "5a80aeef5542992097ad301a", keys: ["plain", "saas", "soft"],
+    title: "Plain GRPO repeats itself",
+    sub: (d, i) => `Same answer, ${d.runs.plain[i].n} searches against ${d.runs.soft[i].n}`,
+    note: (d, i) => {
+      const R = (k) => d.runs[k][i], M = S.meta.metrics, n = d.questions.length;
+      return { head: "Same right answer, a third of the searches.", body: `<p>All three answer “${esc(R("soft").a)}”. ` +
+        `Plain GRPO ${times(R("plain").n)} with only ${distinct(R("plain"))} distinct queries; SAAS and Soft-SAAS each ${times(R("soft").n)}. ` +
+        `Across all ${n.toLocaleString()} HotpotQA test questions, ${pct(M.plain.hotpotqa.repeat)} of plain GRPO's queries repeat an earlier one, ` +
+        `against ${pct(M.saas.hotpotqa.repeat)} for SAAS and ${pct(M.soft.hotpotqa.repeat)} for Soft-SAAS.</p>` };
+    } },
+  { set: "hotpotqa", id: "5a88abf75542997e5c09a6a1", keys: ["start_rag", "plain", "saas", "soft"],
+    title: "Same evidence, different answers",
+    sub: () => "Every policy retrieves the answer; two misread it",
+    note: (d, i) => {
+      const R = (k) => d.runs[k][i], q = d.questions[i];
+      const keys = ["start_rag", "plain", "saas", "soft"];
+      const all = keys.every((k) => R(k).s.some((s) => s[1].some((pid) => hasAnswer(d.passages[pid][1], q.golds))));
+      const ans = (k) => `${esc(pol(k).label)} answered “${esc(R(k).a)}”`;
+      return { head: all ? "Every policy retrieved a passage with the answer. Two of them misread it." : "Retrieval differs between the policies here.",
+        body: `<p>Passages that contain a gold answer are marked “has answer”. ${ans("start_rag")} and ${ans("plain")}; SAAS and Soft-SAAS answered “${esc(R("soft").a)}”. ` +
+        `Here the difference is in reading the passage, not in finding it. This is one question: step 4 shows that over the whole set, ` +
+        `no trained agent is clearly better than one search with the question.</p>` };
+    } },
+  { set: "hotpotqa", id: "5ae5e62455429929b0807a07", keys: ["closed", "plain", "saas", "soft"],
+    title: "It searches what it already knows",
+    sub: (d, i) => `Known closed book (p(q) = ${d.questions[i].p.toFixed(2)}), still searched`,
+    note: (d, i) => {
+      const q = d.questions[i], R = (k) => d.runs[k][i];
+      const kn = d.questions.map((x, j) => j).filter((j) => known(d.questions[j]));
+      const run = (k, j) => runOf(d, k, j) || { f1: 0, n: 0 };
+      const f1 = (k) => 100 * kn.reduce((a, j) => a + run(k, j).f1, 0) / kn.length;
+      const rate = (k) => kn.reduce((a, j) => a + (run(k, j).n > 0 ? 1 : 0), 0) / kn.length;
+      const rows = ["closed", "start_rag", "plain", "saas", "soft"].map((k) => {
+        const v = f1(k), r = rate(k);
+        return `<span class="lbl"><span class="sw" style="background:${COLORS[k]}"></span>${esc(pol(k).label)}</span>` +
+          `<span class="track" title="${esc(pol(k).label)}: F1 ${v.toFixed(1)}, searched on ${pct(r)} of these questions"><span class="bar" style="width:${v}%;background:${COLORS[k]}"></span></span>` +
+          `<span class="val"><b>${v.toFixed(1)}</b> F1, searched on ${pct(r)}</span>`;
+      }).join("");
+      return { head: "The start policy knows this one without searching, yet every trained policy searches.", body: `<p>Its closed book answer “${esc(q.cb)}” is right (p(q) = ${q.p.toFixed(2)}). ` +
+        `Every trained policy still searches, and plain GRPO's ${R("plain").n} searches end on “${esc(R("plain").a)}”. The same holds across the set:</p>` +
+        `<div class="bars-head" style="margin-top:10px">All ${kn.length} HotpotQA test questions the start policy knows closed book</div><div class="bars">${rows}</div>` };
+    } },
+  { results: true, title: "The whole test set", sub: () => "Accuracy against searches, every policy" },
+];
+
+function renderStepper() {
+  const d = S.data.hotpotqa;
+  $("stepper").innerHTML = DEMO.map((st, k) => {
+    const i = st.results ? null : d.byId.get(st.id);
+    return `<li><button class="stepbtn" data-k="${k}" aria-current="${S.demo === k}"><span class="num">${k + 1}</span>` +
+      `<span class="t">${esc(st.title)}</span><span class="s">${esc(st.sub(d, i))}</span></button></li>`;
+  }).join("");
+  $("stepper").querySelectorAll(".stepbtn").forEach((b) => b.addEventListener("click", () => runStep(+b.dataset.k)));
+}
+function markStepper() { $("stepper").querySelectorAll(".stepbtn").forEach((b) => b.setAttribute("aria-current", String(+b.dataset.k === S.demo))); }
+async function runStep(k) {
+  const st = DEMO[k];
+  if (!st) return;
+  if (st.results) {
+    S.demo = k; markStepper();
+    S.chartSet = "hotpotqa"; renderChart();
+    $("results").scrollIntoView({ block: "start" });
+    return;
+  }
+  S.shown = new Set(st.keys); S.focus = true;
+  await goTo(st.set, st.id, k);
+  $("qview").scrollIntoView({ block: "start" });
+  replay();
+}
+
 /* ---------- explorer ---------- */
 function matches(d, i, filter, term) {
   const q = d.questions[i], R = (k) => d.runs[k][i];
   if (term && !(q.q.toLowerCase().includes(term) || q.golds.some((g) => g.toLowerCase().includes(term)) || q.id.toLowerCase() === term)) return false;
   switch (filter) {
-    case "known": return q.p !== null && q.p >= S.meta.known_threshold;
+    case "known": return known(q);
     case "repeats": return !!R("plain") && repeatFlags(R("plain").s.map((s) => s[0])).some(Boolean);
     case "disagree": { const a = TRAINED.map((k) => R(k) && norm(R(k).a)); return new Set(a).size > 1; }
     case "saaswin": return R("saas") && R("plain") && R("saas").f1 === 1 && R("plain").f1 === 0;
@@ -291,12 +608,12 @@ function renderList() {
   const items = S.list.slice(0, S.listLimit).map((i) => {
     const q = d.questions[i];
     const right = TRAINED.filter((k) => d.runs[k][i] && d.runs[k][i].f1 === 1).length;
-    const tags = [q.p !== null && q.p >= S.meta.known_threshold ? "known closed book" : null, `${right}/4 trained right`].filter(Boolean).join(" · ");
+    const tags = [known(q) ? "known closed book" : null, `${right} of 4 trained policies right`].filter(Boolean).join(", ");
     return `<button class="qitem" data-i="${i}" aria-current="${i === S.idx}"><span class="n">${i + 1}.</span>${esc(q.q)}<span class="tags">${tags}</span></button>`;
   }).join("");
   const more = S.list.length > S.listLimit ? `<button class="btn more" id="more">Show ${Math.min(300, S.list.length - S.listLimit)} more</button>` : "";
-  box.innerHTML = `<div class="count">${S.list.length} of ${d.questions.length} questions</div>${items || '<div class="loading">No question matches.</div>'}${more}`;
-  box.querySelectorAll(".qitem").forEach((b) => b.addEventListener("click", () => selectQ(+b.dataset.i)));
+  box.innerHTML = `<div class="count">${S.list.length} of ${d.questions.length} questions</div>${items || '<div class="loading">No question matches. Try fewer words or another test set.</div>'}${more}`;
+  box.querySelectorAll(".qitem").forEach((b) => b.addEventListener("click", () => { S.demo = null; markStepper(); selectQ(+b.dataset.i); }));
   if ($("more")) $("more").addEventListener("click", () => { S.listLimit += 300; renderList(); });
 }
 function markCurrent() {
@@ -306,35 +623,38 @@ function markCurrent() {
     if (top < box.scrollTop + 30 || top + h > box.scrollTop + box.clientHeight) box.scrollTop = top - 60; }
 }
 function verdict(r) {
-  if (!r.a && r.stop !== "answer") return `<span class="ic bad">✗</span>no answer`;
-  if (r.f1 >= 1) return `<span class="ic good">✓</span>correct`;
-  if (r.f1 > 0) return `<span class="ic mid">≈</span>partly right, F1 ${r.f1.toFixed(2)}`;
-  return `<span class="ic bad">✗</span>wrong`;
+  if (!r.a && r.stop !== "answer") return `<span class="pill bad">✗ No answer</span>`;
+  if (r.f1 >= 1) return `<span class="pill good">✓ Correct</span>`;
+  if (r.f1 > 0) return `<span class="pill mid">≈ Partly right, F1 ${r.f1.toFixed(2)}</span>`;
+  return `<span class="pill bad">✗ Wrong</span>`;
 }
 function rawText(t) {
   return esc(t).replace(/&lt;(\/?)(think|search|answer|info)&gt;/g, (m) => `<span class="tg">${m}</span>`);
 }
 function card(key, r, q, d) {
-  const p = pol(key);
-  if (!r) return `<div class="card" style="--c:${COLORS[key]}"><div class="ch"><span class="sw" style="background:${COLORS[key]}"></span><b>${esc(p.label)}</b></div><div class="steps"><span class="note">Not evaluated on this question.</span></div></div>`;
+  const p = pol(key), ours = key === "soft" ? " ours" : "";
+  const head = (extra) => `<div class="ch"><span class="sw" style="background:${COLORS[key]}"></span><b>${esc(p.label)}</b>${extra}</div>`;
+  if (!r) return `<div class="card${ours}" style="--c:${COLORS[key]}">${head("")}<ol class="steps"><li class="step"><span class="note">Not evaluated on this question.</span></li></ol></div>`;
   const reps = repeatFlags(r.s.map((s) => s[0]));
-  const distinct = new Set(r.s.map((s) => normQ(s[0]))).size;
-  const stat = r.n === 0 ? "no search" : `${r.n} search${r.n > 1 ? "es" : ""}${distinct < r.n ? `, ${distinct} distinct` : ""}`;
+  const dn = distinct(r);
+  const stat = r.n === 0 ? "No search" : `${r.n} search${r.n > 1 ? "es" : ""}${dn < r.n ? `, only ${dn} distinct` : ""}`;
+  const last = r.s.length;
   const steps = r.s.map((s, j) => {
     const docs = s[1].map((pid) => { const [title, text] = d.passages[pid];
       const hit = hasAnswer(text, q.golds) ? '<span class="badge hit">has answer</span>' : "";
       return `<li><details><summary>${esc(title) || "(untitled)"}${hit}</summary><p>${esc(text)}</p></details></li>`; }).join("");
-    const label = key === "start_rag" && j === 0 ? "Search (the question, given)" : `Search ${j + 1}`;
-    return `<li class="step" data-step="${j}"><span class="k">${label}${reps[j] ? '<span class="badge repeat">repeat</span>' : ""}</span><span class="query">${esc(s[0])}</span><ul class="docs">${docs}</ul></li>`;
+    const label = key === "start_rag" && j === 0 ? "Search 1, the question given as the query" : `Search ${j + 1}`;
+    return `<li class="step" data-step="${j}"><span class="k">${label}${reps[j] ? '<span class="badge repeat">repeat</span>' : ""}</span><span class="query${reps[j] ? " rep" : ""}">${esc(s[0])}</span><ul class="docs">${docs}</ul></li>`;
   }).join("");
   const stop = r.stop !== "answer" && STOP_LABEL[r.stop] ? `<div class="note">${STOP_LABEL[r.stop]}</div>` : "";
-  const answer = `<li class="step answer" data-step="${r.s.length}"><span class="k">Answer</span><div class="a">${r.a ? esc(r.a) : "(none)"}</div><div class="verdict">${verdict(r)}</div>${stop}</li>`;
+  const answer = `<li class="step answer" data-step="${last}"><span class="k">Answer</span><div class="a">${r.a ? esc(r.a) : "(none)"}</div>${stop}</li>`;
   const none = r.n === 0 ? `<li class="step" data-step="-1"><span class="note">Answered without searching.</span></li>` : "";
-  return `<div class="card" style="--c:${COLORS[key]}" data-key="${key}">
-    <div class="ch"><span class="sw" style="background:${COLORS[key]}"></span><b>${esc(p.label)}</b><span class="stat">${stat}</span></div>
+  return `<div class="card${ours}" style="--c:${COLORS[key]}" data-key="${key}">
+    ${head(`<span class="rv" data-step="${last}">${verdict(r)}</span>`)}
+    <div class="cs">${stat}</div>
     <div class="desc">${esc(p.desc)}</div>
     <ol class="steps">${none}${steps}${answer}</ol>
-    ${S.raw ? `<pre class="raw">${rawText(r.t)}</pre>` : ""}
+    ${S.raw && r.t ? `<pre class="raw">${rawText(r.t)}</pre>` : ""}
   </div>`;
 }
 function renderQ() {
@@ -343,75 +663,84 @@ function renderQ() {
   if (!q) { $("qview").innerHTML = '<div class="loading">No question.</div>'; return; }
   const setLabel = S.meta.sets.find((s) => s.key === S.set).label;
   const sc = S.meta.showcase.find((s) => s.id === q.id);
-  const known = q.p !== null && q.p >= S.meta.known_threshold;
-  const pTxt = q.p === null ? "not measured" : `${q.p.toFixed(2)}${known ? " · known closed book" : ""}`;
-  const cb = q.cb === null ? "" : `<div class="fact"><span class="k">Start policy, closed book:</span>${esc(q.cb) || "(none)"} <span class="ic ${q.cb_ok ? "good" : "bad"}">${q.cb_ok ? "✓" : "✗"}</span></div>`;
-  const all = S.meta.policies.map((p) => p.key);
+  const st = S.demo !== null && DEMO[S.demo] && DEMO[S.demo].id === q.id ? DEMO[S.demo] : null;
+  const pTxt = q.p === null ? "not measured" : `${q.p.toFixed(2)}${known(q) ? ", known closed book" : ""}`;
+  const cb = q.cb === null ? "" : `<div class="fact"><span class="k">Start policy, closed book:</span>${esc(q.cb) || "(none)"} <b style="color:var(${q.cb_ok ? "--good" : "--bad"})">${q.cb_ok ? "✓" : "✗"}</b></div>`;
+  const all = ["closed", ...S.meta.policies.map((p) => p.key)];
   const toggles = all.map((k) => `<label class="toggle"><input type="checkbox" data-k="${k}" ${S.shown.has(k) ? "checked" : ""}><span class="sw" style="background:${COLORS[k]}"></span>${esc(pol(k).label)}</label>`).join("");
   const keys = all.filter((k) => S.shown.has(k));
+  const note = st ? st.note(d, i) : null;
+  const callout = note ? `<div class="callout head"><b class="h">${esc(note.head)}</b></div>`
+    : sc ? `<div class="callout why"><b class="h">${esc(KIND_LABEL[sc.kind] || sc.kind)}</b><p>${esc(sc.why)}</p></div>` : "";
   $("qview").innerHTML = `
-    <div class="qhead">
-      <div class="meta"><span>${esc(setLabel)} · question ${i + 1} of ${d.questions.length}</span><span>id ${esc(q.id)}</span></div>
-      <div class="qtext">${esc(q.q)}</div>
-      <div class="facts">
-        <div class="fact"><span class="k">Gold:</span>${q.golds.map(esc).join(" / ")}</div>
-        <div class="fact"><span class="k">p(q):</span>${pTxt}</div>${cb}
-      </div>
-      ${sc ? `<div class="why"><b>${esc(KIND_LABEL[sc.kind] || sc.kind)}.</b> ${esc(sc.why)}</div>` : ""}
+    <div class="qmeta">${st ? `Demo step ${S.demo + 1} of ${DEMO.length}. ` : ""}${esc(setLabel)}, question ${i + 1} of ${d.questions.length}</div>
+    <div class="qtext">${esc(q.q)}</div>
+    <div class="facts">
+      <div class="fact"><span class="k">Gold answer:</span>${q.golds.map(esc).join(" / ")}</div>
+      <div class="fact"><span class="k">p(q):</span>${pTxt}</div>${cb}
     </div>
+    ${callout}
     <div class="toolbar">
       <button class="btn primary" id="replay">▶ Replay</button>
       <button class="btn" id="prev" ${S.list.indexOf(i) <= 0 ? "disabled" : ""}>← Previous</button>
       <button class="btn" id="next" ${S.list.indexOf(i) >= S.list.length - 1 ? "disabled" : ""}>Next →</button>
+      <button class="btn" id="focus" aria-pressed="${S.focus}">${S.focus ? "Show question list" : "Hide question list"}</button>
+      <details class="pick" id="pick"><summary class="btn">Policies shown (${keys.length})</summary><div class="toggles">${toggles}</div></details>
       <label class="check"><input type="checkbox" id="raw" ${S.raw ? "checked" : ""}> Show what the model wrote</label>
       <button class="btn" id="copy">Copy link</button>
     </div>
-    <div class="toggles" style="margin-bottom:12px">${toggles}</div>
-    <div class="cards" id="cards">${keys.map((k) => card(k, d.runs[k][i], q, d)).join("")}</div>`;
+    <div class="cards" id="cards">${keys.map((k) => card(k, runOf(d, k, i), q, d)).join("")}</div>
+    ${note ? `<div class="callout after">${note.body}</div>` : ""}`;
   $("replay").addEventListener("click", replay);
   $("prev").addEventListener("click", () => step(-1));
   $("next").addEventListener("click", () => step(1));
+  $("focus").addEventListener("click", () => setFocus(!S.focus));
   $("raw").addEventListener("change", (e) => { S.raw = e.target.checked; renderQ(); });
-  $("copy").addEventListener("click", () => { navigator.clipboard?.writeText(location.href); $("copy").textContent = "Copied"; });
+  $("copy").addEventListener("click", () => { navigator.clipboard?.writeText(location.href); $("copy").textContent = "Link copied"; });
   $("qview").querySelectorAll(".toggle input").forEach((c) => c.addEventListener("change", () => {
-    c.checked ? S.shown.add(c.dataset.k) : S.shown.delete(c.dataset.k); renderQ(); }));
+    c.checked ? S.shown.add(c.dataset.k) : S.shown.delete(c.dataset.k); renderQ(); $("pick").open = true; }));
   document.querySelectorAll("#showcase .chip").forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.id === q.id)));
+  $("layout").classList.toggle("focus", S.focus);
   history.replaceState(null, "", `#q=${encodeURIComponent(S.set)}/${encodeURIComponent(q.id)}`);
-  markCurrent();
+  markCurrent(); markStepper();
 }
+function setFocus(on) { S.focus = on; $("layout").classList.toggle("focus", on); const b = $("focus");
+  if (b) { b.setAttribute("aria-pressed", String(on)); b.textContent = on ? "Show question list" : "Hide question list"; } if (!on) markCurrent(); }
 function stopReplay() { S.timers.forEach(clearTimeout); S.timers = []; }
 function replay() {
   stopReplay();
-  const steps = [...document.querySelectorAll("#cards .step")];
+  const steps = [...document.querySelectorAll("#cards .step, #cards .rv")];
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   steps.forEach((s) => s.classList.add("pending"));
   const max = Math.max(0, ...steps.map((s) => +s.dataset.step));
   for (let t = -1; t <= max; t++) {
     S.timers.push(setTimeout(() => {
       document.querySelectorAll("#cards .card").forEach((c) => {
-        const list = [...c.querySelectorAll(".step")];
+        const list = [...c.querySelectorAll(".step, .rv")];
         const last = Math.max(...list.map((s) => +s.dataset.step));
         // each card shows its step t; a card that has finished shows its answer when it gets there
         list.filter((s) => +s.dataset.step === t || (+s.dataset.step === last && t >= last)).forEach((s) => s.classList.remove("pending"));
       });
-    }, 250 + (t + 1) * 900));
+    }, 300 + (t + 1) * 1000));
   }
 }
 function selectQ(i) { S.idx = i; renderQ(); }
-function step(delta) { const pos = S.list.indexOf(S.idx); const n = S.list[pos + delta]; if (n !== undefined) selectQ(n); }
+function step(delta) { const pos = S.list.indexOf(S.idx); const n = S.list[pos + delta]; if (n !== undefined) { S.demo = null; selectQ(n); } }
 async function selectSet(ds, keepIdx) {
   S.set = ds; S.listLimit = 300;
   document.querySelectorAll("#setTabs button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.ds === ds)));
   $("qlist").innerHTML = '<div class="loading">Loading…</div>'; $("qview").innerHTML = '<div class="loading">Loading questions…</div>';
-  try { await loadSet(ds); } catch (e) { $("qview").innerHTML = `<div class="loading">Could not load ${esc(ds)}: ${esc(e.message)}</div>`; return; }
+  try { await loadSet(ds); } catch (e) { $("qview").innerHTML = `<div class="loading">Could not load ${esc(ds)}: ${esc(e.message)}. Reload the page to try again.</div>`; return; }
   rebuildList();
   S.idx = keepIdx !== undefined ? keepIdx : (S.list[0] ?? 0);
   renderQ();
 }
-async function goTo(ds, id) {
+async function goTo(ds, id, demoStep = null) {
   if (S.set !== ds) { $("filter").value = "all"; $("search").value = ""; await selectSet(ds, 0); }
   const i = S.data[ds].byId.get(id);
   if (i === undefined) return;
   if (!S.list.includes(i)) { $("filter").value = "all"; $("search").value = ""; rebuildList(); }
+  S.demo = demoStep;
   selectQ(i);
 }
 
@@ -435,53 +764,53 @@ function renderLegend() {
   $("legend").innerHTML = chartKeys().map((k) => `<span><svg width="16" height="16" viewBox="0 0 16 16">${shape(SHAPES[k], 8, 8, 4.5, COLORS[k])}</svg>${esc(pol(k).label)}</span>`).join("");
 }
 const measure = (() => { const c = document.createElement("canvas").getContext("2d");
-  return (t, px = 11.5) => { c.font = `${px}px ${getComputedStyle(document.body).fontFamily}`; return c.measureText(t).width; }; })();
+  return (t, px = 13) => { c.font = `${px}px ${getComputedStyle(document.body).fontFamily}`; return c.measureText(t).width; }; })();
 function renderChart() {
   const ds = S.chartSet, keys = chartKeys(), M = S.meta.metrics, svg = $("frontier");
   document.querySelectorAll("#chartSets button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.ds === ds)));
   $("chartTitle").textContent = `F1 against searches per question, ${S.meta.sets.find((s) => s.key === ds).label}`;
   const pts = keys.filter((k) => M[k][ds]).map((k) => ({ k, x: M[k][ds].sc, y: 100 * M[k][ds].f1, m: M[k][ds] }));
-  // drawn at the panel's real width, so 11.5px text stays 11.5px
-  const W = Math.max(340, Math.min(1000, svg.parentElement.clientWidth - 4)), H = W < 600 ? 320 : 380;
+  // drawn at the panel's real width, so the 13px text stays 13px
+  const W = Math.max(340, Math.min(1400, svg.parentElement.clientWidth - 4)), H = W < 600 ? 330 : 400;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.style.maxWidth = `${W}px`;
-  const L = 48, R = 16, T = 12, B = 44;
+  const L = 50, R = 16, T = 12, B = 46, FS = 13;
   const xmax = Math.max(4, Math.ceil(Math.max(...pts.map((p) => p.x)))), ys = pts.map((p) => p.y);
   const ylo = Math.max(0, Math.floor((Math.min(...ys) - 2) / 5) * 5), yhi = Math.ceil((Math.max(...ys) + 2) / 5) * 5;
   const X = (v) => L + (v + 0.15) / (xmax + 0.3) * (W - L - R), Y = (v) => T + (1 - (v - ylo) / (yhi - ylo)) * (H - T - B);
   let g = "";
-  for (let v = ylo; v <= yhi + 1e-9; v += 5) g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)" stroke-width="1"/><text x="${L - 8}" y="${Y(v) + 4}" font-size="11.5" text-anchor="end" fill="var(--text-2)">${v}</text>`;
-  for (let v = 0; v <= xmax; v++) g += `<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H - B}" stroke="var(--grid)" stroke-width="1"/><text x="${X(v)}" y="${H - B + 18}" font-size="11.5" text-anchor="middle" fill="var(--text-2)">${v}</text>`;
+  for (let v = ylo; v <= yhi + 1e-9; v += 5) g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)" stroke-width="1"/><text x="${L - 8}" y="${Y(v) + 4}" font-size="${FS}" text-anchor="end" fill="var(--ink-2)">${v}</text>`;
+  for (let v = 0; v <= xmax; v++) g += `<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H - B}" stroke="var(--grid)" stroke-width="1"/><text x="${X(v)}" y="${H - B + 19}" font-size="${FS}" text-anchor="middle" fill="var(--ink-2)">${v}</text>`;
   g += `<line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="var(--axis)" stroke-width="1"/>`;
-  g += `<text x="${(L + W - R) / 2}" y="${H - 8}" font-size="12" text-anchor="middle" fill="var(--text-2)">Searches per question</text>`;
-  g += `<text transform="translate(13 ${(T + H - B) / 2}) rotate(-90)" font-size="12" text-anchor="middle" fill="var(--text-2)">F1 (%)</text>`;
+  g += `<text x="${(L + W - R) / 2}" y="${H - 6}" font-size="${FS + .5}" text-anchor="middle" fill="var(--ink-2)">Searches per question</text>`;
+  g += `<text transform="translate(14 ${(T + H - B) / 2}) rotate(-90)" font-size="${FS + .5}" text-anchor="middle" fill="var(--ink-2)">F1 (%)</text>`;
   // Direct labels: each tries spots around its point and takes the first that hits no other label or point.
   const ptBox = pts.map((p) => ({ k: p.k, x: X(p.x) - 7, y: Y(p.y) - 7, w: 14, h: 14 }));
   const over = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
-  const placed = [], prio = ["saas", "soft", "plain", "fixed", "start_rag", "start_agent", "base_agent", "closed"];
+  const placed = [], prio = ["soft", "saas", "plain", "start_rag", "fixed", "start_agent", "base_agent", "closed"];
   for (const p of [...pts].sort((a, b) => prio.indexOf(a.k) - prio.indexOf(b.k))) {
-    const px = X(p.x), py = Y(p.y), text = pol(p.k).label, w = measure(text) + 2, h = 13;
-    const cands = [[px + 10, py + 4], [px - 10 - w, py + 4], [px - w / 2, py - 11], [px - w / 2, py + 20]];
-    for (const dy of [15, -15, 30, -30, 45, -45, 60, -60]) cands.push([px + 14, py + 4 + dy], [px - 14 - w, py + 4 + dy]);
+    const px = X(p.x), py = Y(p.y), text = pol(p.k).label, w = measure(text, FS) + 2, h = 15;
+    const cands = [[px + 11, py + 5], [px - 11 - w, py + 5], [px - w / 2, py - 12], [px - w / 2, py + 22]];
+    for (const dy of [16, -16, 32, -32, 48, -48, 64, -64]) cands.push([px + 15, py + 5 + dy], [px - 15 - w, py + 5 + dy]);
     let pick = cands[0];
     for (const [x, y] of cands) {
-      const box = { x, y: y - 10, w, h };
+      const box = { x, y: y - 11, w, h };
       if (x < L + 2 || x + w > W - 2 || box.y < 0 || y > H - B - 2) continue;
       if (placed.some((q) => over(box, q)) || ptBox.some((q) => q.k !== p.k && over(box, q))) continue;
       pick = [x, y]; break;
     }
-    placed.push({ k: p.k, text, x: pick[0], y: pick[1] - 10, w, h, px, py });
+    placed.push({ k: p.k, text, x: pick[0], y: pick[1] - 11, w, h, px, py });
   }
   let marks = "", labels = "";
-  for (const p of pts) marks += `<g class="pt" data-k="${p.k}" tabindex="0">${shape(SHAPES[p.k], X(p.x), Y(p.y), 5.5, COLORS[p.k])}<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="13" fill="transparent"/></g>`;
+  for (const p of pts) marks += `<g class="pt" data-k="${p.k}" tabindex="0">${shape(SHAPES[p.k], X(p.x), Y(p.y), 6, COLORS[p.k])}<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="14" fill="transparent"/></g>`;
   for (const l of placed) {
     const cx = Math.max(l.x, Math.min(l.px, l.x + l.w)), cy = l.y + l.h / 2;
-    if (Math.hypot(cx - l.px, cy - l.py) > 16) labels += `<line x1="${l.px}" y1="${l.py}" x2="${cx}" y2="${cy}" stroke="var(--axis)" stroke-width="1"/>`;
-    labels += `<text x="${l.x}" y="${l.y + 10}" font-size="11.5" fill="var(--text)">${esc(l.text)}</text>`;
+    if (Math.hypot(cx - l.px, cy - l.py) > 17) labels += `<line x1="${l.px}" y1="${l.py}" x2="${cx}" y2="${cy}" stroke="var(--axis)" stroke-width="1"/>`;
+    labels += `<text x="${l.x}" y="${l.y + 11}" font-size="${FS}" fill="var(--ink)" font-weight="${l.k === "soft" ? 700 : 400}">${esc(l.text)}</text>`;
   }
   svg.innerHTML = g + labels + marks;
   const tip = $("tip");
-  const show = (p, x, y) => { tip.style.display = "block"; tip.style.left = `${x + 12}px`; tip.style.top = `${y + 12}px`;
-    tip.innerHTML = `<b>${esc(pol(p.k).label)}</b><br>F1 ${p.y.toFixed(1)} · EM ${(100 * p.m.em).toFixed(1)}<br>${p.x.toFixed(2)} searches per question` +
+  const show = (p, x, y) => { tip.style.display = "block"; tip.style.left = `${Math.min(x + 12, innerWidth - 290)}px`; tip.style.top = `${y + 12}px`;
+    tip.innerHTML = `<b>${esc(pol(p.k).label)}</b><br>F1 ${p.y.toFixed(1)}, EM ${(100 * p.m.em).toFixed(1)}<br>${p.x.toFixed(2)} searches per question` +
       (p.m.repeat != null ? `<br>${(100 * p.m.repeat).toFixed(0)}% of queries repeat an earlier one` : ""); };
   svg.querySelectorAll(".pt").forEach((el) => {
     const p = pts.find((q) => q.k === el.dataset.k);
@@ -494,43 +823,66 @@ function renderChart() {
 function renderTables() {
   const sets = S.meta.sets, M = S.meta.metrics, keys = chartKeys();
   const f = (v, d = 1) => (v === null || v === undefined || Number.isNaN(v) ? "–" : v.toFixed(d));
+  const tr = (k) => `<tr${k === "soft" ? ' class="ours"' : ""}><td><span class="sw" style="background:${COLORS[k]}"></span>${esc(pol(k).label)}</td>`;
   $("resTable").innerHTML = `<thead><tr><th>Policy</th>${sets.map((s) => `<th colspan="2" style="text-align:center">${esc(s.label)}${s.in_domain ? "" : " *"}</th>`).join("")}</tr>
     <tr><th></th>${sets.map(() => "<th>F1</th><th>searches</th>").join("")}</tr></thead>
-    <tbody>${keys.map((k) => `<tr><td><span class="sw" style="background:${COLORS[k]};margin-right:6px"></span>${esc(pol(k).label)}</td>${sets.map((s) => { const m = M[k][s.key]; return m ? `<td>${f(100 * m.f1)}</td><td>${f(m.sc, 2)}</td>` : "<td>–</td><td>–</td>"; }).join("")}</tr>`).join("")}</tbody>
-    <tfoot><tr><td colspan="${1 + 2 * sets.length}" class="note" style="text-align:left">* out of domain. F1 in %. Searches: average per question.</td></tr></tfoot>`;
+    <tbody>${keys.map((k) => `${tr(k)}${sets.map((s) => { const m = M[k][s.key]; return m ? `<td>${f(100 * m.f1)}</td><td>${f(m.sc, 2)}</td>` : "<td>–</td><td>–</td>"; }).join("")}</tr>`).join("")}</tbody>`;
   const qk = keys.filter((k) => k !== "closed" && k !== "start_rag");
   const qsets = sets.filter((s) => s.known);
   $("qorTable").innerHTML = `<thead><tr><th>Policy</th>${qsets.map((s) => `<th>${esc(s.label)} (${s.known} known)</th>`).join("")}</tr></thead>
-    <tbody>${qk.map((k) => `<tr><td><span class="sw" style="background:${COLORS[k]};margin-right:6px"></span>${esc(pol(k).label)}</td>${qsets.map((s) => { const m = M[k][s.key]; return m && m.search_known != null ? `<td>${f(m.search_known, 2)} / ${f(m.search_rest, 2)}</td>` : "<td>–</td>"; }).join("")}</tr>`).join("")}</tbody>`;
+    <tbody>${qk.map((k) => `${tr(k)}${qsets.map((s) => { const m = M[k][s.key]; return m && m.search_known != null ? `<td>${f(m.search_known, 2)} / ${f(m.search_rest, 2)}</td>` : "<td>–</td>"; }).join("")}</tr>`).join("")}</tbody>`;
 }
 
 /* ---------- start ---------- */
 async function init() {
   try { S.meta = await getJSON("data/meta.json"); }
-  catch (e) { $("qview").innerHTML = `<div class="loading">Could not load the data (${esc(e.message)}).</div>`; $("qlist").innerHTML = ""; return; }
+  catch (e) { $("qview").innerHTML = `<div class="loading">Could not load the data (${esc(e.message)}). Reload the page to try again.</div>`; $("qlist").innerHTML = ""; return; }
   const tabs = (el, fn) => { el.innerHTML = S.meta.sets.map((s) => `<button data-ds="${s.key}" aria-pressed="false">${esc(s.label)}</button>`).join("");
     el.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => fn(b.dataset.ds))); };
-  tabs($("setTabs"), (ds) => { $("filter").value = "all"; $("search").value = ""; selectSet(ds); });
+  tabs($("setTabs"), (ds) => { $("filter").value = "all"; $("search").value = ""; S.demo = null; selectSet(ds); });
   tabs($("chartSets"), (ds) => { S.chartSet = ds; renderChart(); });
   const sc = $("showcase");
   S.meta.showcase.forEach((s) => { const b = document.createElement("button"); b.className = "chip"; b.dataset.id = s.id;
-    b.textContent = `${KIND_LABEL[s.kind] || s.kind} · ${S.meta.sets.find((x) => x.key === s.set).label}`; b.title = s.why;
+    b.textContent = `${KIND_LABEL[s.kind] || s.kind}, ${S.meta.sets.find((x) => x.key === s.set).label}`; b.title = s.why;
     b.addEventListener("click", () => goTo(s.set, s.id)); sc.appendChild(b); });
   if (!S.meta.showcase.length) sc.style.display = "none";
-  let t; $("search").addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { S.listLimit = 300; rebuildList(); if (S.list.length && !S.list.includes(S.idx)) selectQ(S.list[0]); }, 180); });
-  $("filter").addEventListener("change", () => { S.listLimit = 300; rebuildList(); if (S.list.length && !S.list.includes(S.idx)) selectQ(S.list[0]); });
-  $("random").addEventListener("click", () => { if (S.list.length) selectQ(S.list[Math.floor(Math.random() * S.list.length)]); });
+  // typing a question means the presenter wants the list back
+  let t; $("search").addEventListener("input", () => { clearTimeout(t); if (S.focus) setFocus(false);
+    t = setTimeout(() => { S.listLimit = 300; rebuildList(); if (S.list.length && !S.list.includes(S.idx)) { S.demo = null; selectQ(S.list[0]); } }, 180); });
+  $("filter").addEventListener("change", () => { S.listLimit = 300; if (S.focus) setFocus(false); rebuildList(); if (S.list.length && !S.list.includes(S.idx)) { S.demo = null; selectQ(S.list[0]); } });
+  $("random").addEventListener("click", () => { if (S.list.length) { S.demo = null; selectQ(S.list[Math.floor(Math.random() * S.list.length)]); } });
   document.addEventListener("keydown", (e) => {
-    if (e.target.matches("input, select, textarea")) return;
+    if (e.target.matches("input, select, textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === "ArrowRight") step(1); else if (e.key === "ArrowLeft") step(-1);
+    else if (/^[1-9]$/.test(e.key) && DEMO[+e.key - 1]) runStep(+e.key - 1);
+    else if (e.key === "r" || e.key === "R") replay();
+    else if (e.key === "f" || e.key === "F") setFocus(!S.focus);
   });
+  const themeBtn = $("theme"), isLight = () => document.documentElement.dataset.theme === "light";
+  const labelTheme = () => { themeBtn.innerHTML = `${isLight() ? "Dark" : "Light"}<span class="wide"> theme</span>`; };
+  labelTheme();
+  themeBtn.addEventListener("click", () => {
+    if (isLight()) delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = "light";
+    try { localStorage.setItem("sot-theme", isLight() ? "light" : "dark"); } catch (e) { /* storage blocked: the switch still works for this visit */ }
+    labelTheme();
+  });
+  // close the policy picker on an outside click or Escape
+  document.addEventListener("click", (e) => { const pk = $("pick"); if (pk && pk.open && !pk.contains(e.target)) pk.open = false; });
+  document.addEventListener("keydown", (e) => { const pk = $("pick"); if (e.key === "Escape" && pk && pk.open) pk.open = false; });
   renderLegend(); renderChart(); renderTables();
   let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(renderChart, 150); });
   const m = decodeURIComponent(location.hash).match(/^#q=([^/]+)\/(.+)$/);
-  const first = S.meta.showcase[0];
-  if (m && S.meta.sets.some((s) => s.key === m[1])) { await selectSet(m[1], 0); await goTo(m[1], m[2]); }
-  else if (first) { await selectSet(first.set, 0); await goTo(first.set, first.id); }
-  else await selectSet(S.meta.sets[0].key);
+  await selectSet("hotpotqa", 0);
+  renderStepper();
+  if (m && S.meta.sets.some((s) => s.key === m[1])) {
+    const k = DEMO.findIndex((st) => st.set === m[1] && st.id === m[2]);
+    if (k >= 0) S.shown = new Set(DEMO[k].keys);
+    await goTo(m[1], m[2], k >= 0 ? k : null);
+  } else {
+    const first = DEMO[0];
+    S.shown = new Set(first.keys);
+    await goTo(first.set, first.id, 0);
+  }
 }
 init();
 </script>
