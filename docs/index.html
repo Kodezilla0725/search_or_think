@@ -445,7 +445,7 @@ footer { color: var(--ink-2); font-size: 14px; padding: 36px 0 52px; }
   <h2>What we found</h2>
   <div class="findings">
     <div class="finding neg"><b>Soft-SAAS does not beat SAAS</b>Weighting the penalty by p(q) changed nothing measurable. The success criterion we set in the proposal fails on all three multi hop sets.</div>
-    <div class="finding"><b>Boundary penalties remove redundant searches</b>SAAS and Soft-SAAS cut 1.5 to 1.8 searches per question against plain GRPO, with no loss of accuracy.</div>
+    <div class="finding"><b>Boundary penalties remove redundant searches</b>In the seed 0 runs shown here, SAAS and Soft-SAAS cut searches from 3.0 to 1.0 per question against plain GRPO, with no significant loss of accuracy; averaged over three seeds the cut is 1.4 to 1.9.</div>
     <div class="finding"><b>A fixed penalty kills search</b>At every λ we tried, search went to zero. GRPO's group normalisation cancels λ whenever all eight answers in a group are wrong.</div>
     <div class="finding"><b>No policy learned <i>when</i> to search</b>Trained policies search as often on questions they can answer closed book as on the rest.</div>
     <div class="finding"><b>One search is the frontier</b>No trained agent significantly beats a single search with the question as the query on four of the five test sets.</div>
