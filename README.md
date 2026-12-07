@@ -21,8 +21,7 @@ We trained Qwen2.5-0.5B-Instruct with multi-turn GRPO to answer questions with a
 | `sot/`, `train_grpo.py`, `run_inference.py`, `retriever_server.py`, `setup_retriever.sh`, `test_sot.py` | The project code, exactly as notebook 08 writes it, except a `--dtype` option in `run_inference.py` (default bfloat16, as evaluated) for GPUs without bfloat16. |
 | `reproduce.py`, `test_reproduce.py` | The reproduction pipeline behind notebook 10, and its tests. |
 | `export_site.py`, `test_export_site.py` | The export behind notebook 09, and its tests. |
-| `data/` | The five test sets, exactly as evaluated: HotpotQA (1,000 dev questions), NQ-open (the first 500 are used), and the FlashRAG copies of 2WikiMultihopQA (1,000), MuSiQue (500) and PopQA (500). |
-| `docs/` | The demo page (GitHub Pages), a single static HTML file plus its data. The data also holds every recorded answer, which `reproduce.py` checks against. |
+| `data/` | The five test sets, exactly as evaluated: HotpotQA (1,000 dev questions), NQ-open (the first 500 are used), and the FlashRAG copies of 2WikiMultihopQA (1,000), MuSiQue (500) and PopQA (500). `data/train/` holds the 3,000 training questions and their p(q) and N_min labels (see its README). || `docs/` | The demo page (GitHub Pages), a single static HTML file plus its data. The data also holds every recorded answer, which `reproduce.py` checks against. |
 
 ## Reproducing the results
 
