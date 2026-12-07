@@ -1,0 +1,10 @@
+# Training, inference, evaluation and reproduce.py (Colab, Python 3.12, one NVIDIA GPU).
+# These are the versions every reported run used.
+trl[vllm,peft]==1.16.0
+vllm==0.31.0
+requests
+pytest
+
+# The BM25 search server runs in its own Python 3.11 environment with Java 21, because
+# Pyserini's dependencies clash with vLLM's PyTorch. setup_retriever.sh builds it with:
+#   pyserini fastapi uvicorn requests torch (CPU build)
